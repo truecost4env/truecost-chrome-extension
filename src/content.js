@@ -32,6 +32,26 @@
     showEnergy: true, showOzone: true, showAlternatives: true
   };
 
+  // ASIN of the product whose card is currently shown.
+  let currentAsin = null;
+  // ASIN the user manually dismissed — don't auto-reshow until they reopen.
+  let dismissedAsin = null;
+
+  /** Floating badge to reopen a dismissed card on the same product. */
+  function showReopenBadge() {
+    if (document.querySelector('.truecost-reopen')) return;
+    const badge = document.createElement('button');
+    badge.className = 'truecost-reopen';
+    badge.title = 'Show TrueCost impact';
+    badge.innerHTML = ICONS.leaf;
+    badge.addEventListener('click', () => {
+      badge.remove();
+      dismissedAsin = null;
+      inject();
+    });
+    document.body.appendChild(badge);
+  }
+
   /* ---- Utility helpers ---- */
 
   /** Extract ASIN from URL or page. */
@@ -147,7 +167,16 @@
         <div class="truecost-subtitle">Environmental Impact</div>
       </div>
       ${isEstimate ? '<span class="truecost-estimate-badge">Estimate</span>' : ''}
+      <button class="truecost-close" title="Dismiss" aria-label="Dismiss TrueCost card">&times;</button>
     `;
+
+    // Manual dismiss — card stays until user clicks X. Leaves a small badge to reopen.
+    header.querySelector('.truecost-close').addEventListener('click', () => {
+      card.remove();
+      dismissedAsin = currentAsin;
+      showReopenBadge();
+    });
+
     card.appendChild(header);
 
     // Impacts grid
@@ -227,8 +256,13 @@
     const title = getTitle();
     if (!asin && !title) return;
 
+    // Skip if user dismissed this exact product's card.
+    if (asin && asin === dismissedAsin) return;
+
     const { product, isEstimate, label } = TrueCostData.lookup(asin, title);
     if (!product) return;
+
+    currentAsin = asin;
 
     const card = buildCard(product, isEstimate, label, currentSettings);
 
@@ -279,12 +313,21 @@
   function observePageChanges() {
     let lastUrl = location.href;
     const observer = new MutationObserver(() => {
-      if (location.href !== lastUrl) {
-        lastUrl = location.href;
-        const old = document.querySelector('.truecost-card');
-        if (old) old.remove();
-        setTimeout(inject, 800);
-      }
+      if (location.href === lastUrl) return;
+      lastUrl = location.href;
+
+      const newAsin = getASIN();
+      // Same product (SPA re-render, scroll, lazy load) — keep card, no flicker.
+      if (newAsin && newAsin === currentAsin) return;
+
+      // Real product change — reset dismiss state and re-inject.
+      dismissedAsin = null;
+      currentAsin = null;
+      const old = document.querySelector('.truecost-card');
+      if (old) old.remove();
+      const badge = document.querySelector('.truecost-reopen');
+      if (badge) badge.remove();
+      setTimeout(inject, 800);
     });
     observer.observe(document.body, { childList: true, subtree: true });
   }
