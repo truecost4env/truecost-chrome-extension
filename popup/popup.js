@@ -38,16 +38,19 @@ document.addEventListener('DOMContentLoaded', () => {
     return `${days}d ago`;
   }
 
-  /* ---- Impact Breakdown Chart ---- */
+  /* ---- Impact Cost Breakdown Chart ----
+     Bars show each category's externality cost in USD. Cost is comparable
+     across categories (unlike raw kgCO₂e vs Liters), so the bar lengths
+     mean something. Energy has no cost figure, so it's shown as a stat card
+     only, not in this chart. */
   function renderChart(stats) {
     const data = [
-      { label: 'Carbon', value: stats.totalCarbon || 0, color: '#60a5fa', unit: 'kgCO₂e' },
-      { label: 'Water',  value: stats.totalWater || 0,  color: '#2dd4bf', unit: 'L' },
-      { label: 'Waste',  value: stats.totalWaste || 0,  color: '#f87171', unit: 'Kg' },
-      { label: 'Energy', value: stats.totalEnergy || 0, color: '#fbbf24', unit: 'MJ' }
+      { label: 'Carbon', value: stats.costCarbon || 0, color: '#60a5fa' },
+      { label: 'Water',  value: stats.costWater || 0,  color: '#2dd4bf' },
+      { label: 'Waste',  value: stats.costWaste || 0,  color: '#f87171' }
     ];
 
-    const max = Math.max(...data.map(d => d.value), 1);
+    const max = Math.max(...data.map(d => d.value), 0.01);
     const hasData = data.some(d => d.value > 0);
 
     if (!hasData) {
@@ -65,7 +68,7 @@ document.addEventListener('DOMContentLoaded', () => {
         <div class="chart-track">
           <div class="chart-bar" style="width:${pct}%; background:${d.color};"></div>
         </div>
-        <span class="chart-val">${fmt(d.value)} ${d.unit}</span>
+        <span class="chart-val">$${d.value.toFixed(2)}</span>
       `;
       chartBars.appendChild(row);
     }

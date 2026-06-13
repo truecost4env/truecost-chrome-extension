@@ -197,11 +197,15 @@
       </label>
     `;
 
+    // Toggling the checkbox adjusts the cumulative donation total by ±cost.
+    // (The initial cost is already counted via the PRODUCT_VIEWED message.)
     const checkbox = footer.querySelector('.truecost-checkbox');
     checkbox.addEventListener('change', () => {
-      chrome.storage.local.set({ lastDonation: checkbox.checked ? cost : 0 });
+      chrome.runtime.sendMessage({
+        type: 'UPDATE_DONATION',
+        delta: checkbox.checked ? cost : -cost
+      });
     });
-    chrome.storage.local.set({ lastDonation: cost });
 
     card.appendChild(footer);
 
@@ -261,6 +265,10 @@
         water: product.water_footprint?.usage || 0,
         waste: product.waste_footprint?.usage || 0,
         energy: product.energy_footprint?.usage || 0,
+        // Per-category externality cost (USD) — used for the dashboard chart.
+        carbonCost: product.greenhouse_footprint?.cost || 0,
+        waterCost: product.water_footprint?.cost || 0,
+        wasteCost: product.waste_footprint?.cost || 0,
         cost: product.total_footprint_cost || 0,
         url: location.href
       }
@@ -281,13 +289,25 @@
     observer.observe(document.body, { childList: true, subtree: true });
   }
 
-  // Load settings then run
-  chrome.storage.local.get({ settings: currentSettings, enabled: true }, (result) => {
+  /** Show or hide the card to match the current settings (live, no reload). */
+  function applyCurrentSettings() {
+    const old = document.querySelector('.truecost-card');
+    if (old) old.remove();
+    if (currentSettings.enabled !== false) inject();
+  }
+
+  // Load settings then run. The on/off state lives in settings.enabled.
+  chrome.storage.local.get({ settings: currentSettings }, (result) => {
     if (result.settings) currentSettings = result.settings;
-    if (result.enabled === false && result.settings?.enabled === undefined) return;
-    if (result.settings?.enabled === false) return;
-    inject();
     observePageChanges();
+    applyCurrentSettings();
+  });
+
+  // React to settings changes (toggle, category filters) without a reload.
+  chrome.storage.onChanged.addListener((changes, area) => {
+    if (area !== 'local' || !changes.settings) return;
+    currentSettings = changes.settings.newValue || currentSettings;
+    applyCurrentSettings();
   });
 
 })();

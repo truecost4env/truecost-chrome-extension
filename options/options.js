@@ -18,21 +18,25 @@ document.addEventListener('DOMContentLoaded', () => {
   const saveBtn    = document.getElementById('btn-save');
   const saveStatus = document.getElementById('save-status');
 
+  // Keep the existing settings so we don't clobber keys the options page
+  // doesn't manage (e.g. the on/off toggle from the popup).
+  let stored = {};
+
   // Load current settings
   chrome.storage.local.get({ settings: {} }, (result) => {
-    const s = result.settings || {};
+    stored = result.settings || {};
     for (const [key, el] of Object.entries(fields)) {
       if (el.type === 'checkbox') {
-        el.checked = s[key] !== false; // default true
+        el.checked = stored[key] !== false; // default true
       } else if (el.tagName === 'SELECT') {
-        el.value = (s[key] || 50).toString();
+        el.value = (stored[key] || 50).toString();
       }
     }
   });
 
   // Save settings
   saveBtn.addEventListener('click', () => {
-    const settings = { enabled: true };
+    const settings = { ...stored, enabled: stored.enabled !== false };
     for (const [key, el] of Object.entries(fields)) {
       if (el.type === 'checkbox') {
         settings[key] = el.checked;
