@@ -9,7 +9,11 @@ const DEFAULT_STATS = {
   totalWater: 0,
   totalWaste: 0,
   totalEnergy: 0,
-  totalDonation: 0
+  totalDonation: 0,
+  // Cumulative externality cost (USD) per category — drives the chart.
+  costCarbon: 0,
+  costWater: 0,
+  costWaste: 0
 };
 
 const DEFAULT_SETTINGS = {
@@ -39,6 +43,14 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
 
   if (message.type === 'PRODUCT_VIEWED') {
     chrome.storage.local.get({ stats: DEFAULT_STATS, history: [], settings: DEFAULT_SETTINGS }, (result) => {
+      const history = result.history || [];
+
+      // Skip if this is the same product as the most recent view
+      // (e.g. a page refresh) so stats aren't inflated by reloads.
+      if (history[0] && message.product.url && history[0].url === message.product.url) {
+        return;
+      }
+
       // Update cumulative stats
       const stats = result.stats || { ...DEFAULT_STATS };
       stats.productsViewed = (stats.productsViewed || 0) + 1;
@@ -47,9 +59,11 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
       stats.totalWaste     = (stats.totalWaste || 0) + (message.product.waste || 0);
       stats.totalEnergy    = (stats.totalEnergy || 0) + (message.product.energy || 0);
       stats.totalDonation  = (stats.totalDonation || 0) + (message.product.cost || 0);
+      stats.costCarbon     = (stats.costCarbon || 0) + (message.product.carbonCost || 0);
+      stats.costWater      = (stats.costWater || 0) + (message.product.waterCost || 0);
+      stats.costWaste      = (stats.costWaste || 0) + (message.product.wasteCost || 0);
 
       // Add to history
-      const history = result.history || [];
       const maxHistory = result.settings?.maxHistory || 50;
       history.unshift({
         name: message.product.name,
@@ -70,6 +84,14 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
       }
 
       chrome.storage.local.set({ stats, history });
+    });
+  }
+
+  if (message.type === 'UPDATE_DONATION') {
+    chrome.storage.local.get({ stats: DEFAULT_STATS }, (result) => {
+      const stats = result.stats || { ...DEFAULT_STATS };
+      stats.totalDonation = Math.max(0, (stats.totalDonation || 0) + (message.delta || 0));
+      chrome.storage.local.set({ stats });
     });
   }
 
