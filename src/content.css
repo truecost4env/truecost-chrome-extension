@@ -101,6 +101,65 @@
   letter-spacing: 0.5px;
 }
 
+/* ---- Close button ---- */
+.truecost-close {
+  margin-left: auto;
+  width: 24px;
+  height: 24px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--tc-text-muted);
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+  transition: all var(--tc-transition);
+}
+
+.truecost-close:hover {
+  background: var(--tc-bg-glass);
+  color: var(--tc-text);
+}
+
+/* Estimate badge + close should sit together on the right. */
+.truecost-estimate-badge + .truecost-close {
+  margin-left: 8px;
+}
+
+/* ---- Reopen badge (after dismiss) ---- */
+.truecost-reopen {
+  position: fixed;
+  bottom: 20px;
+  right: 20px;
+  z-index: 2147483647;
+  width: 48px;
+  height: 48px;
+  border: none;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #059669 0%, #34d399 100%);
+  box-shadow: 0 4px 16px rgba(52,211,153,0.4);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform var(--tc-transition);
+  animation: tc-slide-in 0.3s var(--tc-transition) both;
+}
+
+.truecost-reopen:hover {
+  transform: scale(1.08);
+}
+
+.truecost-reopen svg {
+  width: 24px;
+  height: 24px;
+  fill: white;
+}
+
 /* ---- Impact Grid ---- */
 .truecost-impacts {
   display: grid;
