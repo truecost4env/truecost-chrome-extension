@@ -13,10 +13,10 @@ const TrueCostData = (() => {
     shoes:      ['shoe', 'sneaker', 'boot', 'sandal', 'slipper', 'trainer', 'footwear', 'loafer', 'heel', 'clog'],
     computers:  ['laptop', 'computer', 'macbook', 'chromebook', 'notebook', 'desktop', 'pc', 'workstation', 'monitor'],
     phones:     ['phone', 'iphone', 'galaxy', 'pixel', 'smartphone', 'ipad', 'tablet', 'kindle'],
-    clothing:   ['shirt', 'pant', 'jean', 'jacket', 'dress', 'sweater', 'hoodie', 'coat', 'blouse', 'skirt', 'shorts', 'sock', 'underwear', 't-shirt'],
+    clothing:   ['shirt', 'sweatshirt', 'pant', 'sweatpant', 'jean', 'jacket', 'dress', 'sweater', 'hoodie', 'coat', 'raincoat', 'blouse', 'skirt', 'shorts', 'sock', 'underwear', 't-shirt', 'legging'],
     appliances: ['coffee maker', 'blender', 'vacuum', 'toaster', 'microwave', 'instant pot', 'air fryer', 'dishwasher', 'dryer', 'washer', 'oven'],
     single_use: ['disposable', 'paper plate', 'plastic cup', 'trash bag', 'k-cup', 'pod', 'ziploc', 'paper towel', 'napkin', 'wrap', 'foil'],
-    furniture:  ['chair', 'desk', 'table', 'shelf', 'bookshelf', 'couch', 'sofa', 'bed', 'mattress', 'dresser', 'cabinet'],
+    furniture:  ['chair', 'armchair', 'desk', 'table', 'shelf', 'shelves', 'bookshelf', 'bookshelves', 'couch', 'sofa', 'bed', 'mattress', 'dresser', 'cabinet', 'nightstand'],
     networking: ['router', 'modem', 'ethernet', 'wi-fi', 'wifi', 'access point'],
     toys:       ['lego', 'toy', 'game', 'puzzle', 'action figure', 'doll', 'board game', 'play set'],
     beauty:     ['moisturizer', 'lotion', 'body wash', 'shampoo', 'conditioner', 'cream', 'skincare', 'makeup', 'perfume', 'serum', 'sunscreen']

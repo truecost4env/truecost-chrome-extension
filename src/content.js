@@ -61,10 +61,11 @@
    */
   function send(message) {
     try {
-      if (!chrome.runtime?.id) return;
-      chrome.runtime.sendMessage(message).catch(() => {});
+      if (!chrome.runtime?.id) return Promise.resolve(null);
+      return chrome.runtime.sendMessage(message).catch(() => null);
     } catch (_err) {
       // Extension context invalidated: nothing more to do on this page.
+      return Promise.resolve(null);
     }
   }
 
@@ -248,13 +249,15 @@
       </label>
     `;
 
-    // Toggling the checkbox adjusts the cumulative donation total by ±cost.
-    // (The initial cost is already counted via the PRODUCT_VIEWED message.)
+    // Ticking or unticking tells the background worker the wanted state for
+    // this product. It only changes the total if the state really changes.
     const checkbox = footer.querySelector('.truecost-checkbox');
     checkbox.addEventListener('change', () => {
       send({
         type: 'UPDATE_DONATION',
-        delta: checkbox.checked ? cost : -cost
+        asin: currentAsin || '',
+        url: location.href,
+        donate: checkbox.checked
       });
     });
 
@@ -271,6 +274,9 @@
 
   // Where to put the card, in order of preference.
   const ANCHORS = ['#addToCart', '#add-to-cart-button', '#buybox', '#desktop_buybox', '#rightCol'];
+
+  // Only one retry may be waiting at a time.
+  let retryTimer = null;
 
   function findAnchor() {
     for (const sel of ANCHORS) {
@@ -292,7 +298,8 @@
     // (about 3 seconds) before falling back to a floating card.
     const target = findAnchor();
     if (!target && attempt < 5) {
-      setTimeout(() => inject(attempt + 1), 600);
+      clearTimeout(retryTimer);
+      retryTimer = setTimeout(() => inject(attempt + 1), 600);
       return;
     }
 
@@ -323,6 +330,7 @@
       ? TrueCostData.guessCategory(title)
       : (product.category || 'unknown');
 
+    const checkbox = card.querySelector('.truecost-checkbox');
     send({
       type: 'PRODUCT_VIEWED',
       product: {
@@ -341,6 +349,9 @@
         cost: product.total_footprint_cost || 0,
         url: location.href
       }
+    }).then((reply) => {
+      // On a repeat view, show whether this product's donation is still counted.
+      if (reply && checkbox) checkbox.checked = reply.donated;
     });
   }
 
@@ -356,6 +367,7 @@
       if (newAsin && newAsin === currentAsin) return;
 
       // Real product change — reset dismiss state and re-inject.
+      clearTimeout(retryTimer);
       dismissedAsin = null;
       currentAsin = null;
       const old = document.querySelector('.truecost-card');
@@ -372,6 +384,9 @@
     const old = document.querySelector('.truecost-card');
     if (old) old.remove();
     if (currentSettings.enabled === false) {
+      // Also forget a dismissed card, so turning it back on shows the card again.
+      clearTimeout(retryTimer);
+      dismissedAsin = null;
       const badge = document.querySelector('.truecost-reopen');
       if (badge) badge.remove();
       return;

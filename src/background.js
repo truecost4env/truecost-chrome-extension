@@ -52,6 +52,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
       const last = history[0];
       const p = message.product;
       if (last && ((p.asin && last.asin === p.asin) || (p.url && last.url === p.url))) {
+        sendResponse({ donated: last.donated !== false });
         return;
       }
 
@@ -80,7 +81,8 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
         energy: message.product.energy || 0,
         cost: message.product.cost || 0,
         timestamp: Date.now(),
-        url: message.product.url || ''
+        url: message.product.url || '',
+        donated: true
       });
 
       // Trim history to max length
@@ -89,14 +91,27 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
       }
 
       chrome.storage.local.set({ stats, history });
+      sendResponse({ donated: true });
     });
+    return true; // reply comes later
   }
 
   if (message.type === 'UPDATE_DONATION') {
-    chrome.storage.local.get({ stats: DEFAULT_STATS }, (result) => {
+    chrome.storage.local.get({ stats: DEFAULT_STATS, history: [] }, (result) => {
+      const history = result.history || [];
+      // The card belongs to the most recent view.
+      const entry = history[0];
+      const matches = entry && ((message.asin && entry.asin === message.asin) || entry.url === message.url);
+      if (!matches) return;
+
+      const wasCounted = entry.donated !== false;
+      if (wasCounted === message.donate) return; // nothing changes
+
       const stats = result.stats || { ...DEFAULT_STATS };
-      stats.totalDonation = Math.max(0, (stats.totalDonation || 0) + (message.delta || 0));
-      chrome.storage.local.set({ stats });
+      const change = message.donate ? entry.cost : -entry.cost;
+      stats.totalDonation = Math.max(0, (stats.totalDonation || 0) + change);
+      entry.donated = message.donate;
+      chrome.storage.local.set({ stats, history });
     });
   }
 

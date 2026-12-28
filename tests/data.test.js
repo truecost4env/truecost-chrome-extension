@@ -35,6 +35,11 @@ test('guesses the category from whole words in the title', () => {
     'LEGO Classic Bricks': 'toys',
     'CeraVe Moisturizing Cream': 'beauty',
     'IKEA Sofa Couches': 'furniture',
+    "Hanes Men's Pullover Sweatshirt": 'clothing',
+    'Champion Sweatpants': 'clothing',
+    'Waterproof Raincoat': 'clothing',
+    'Velvet Armchair': 'furniture',
+    'Floating Bookshelves Set of 3': 'furniture',
   };
   for (const [title, expected] of Object.entries(cases)) {
     assert.strictEqual(data.guessCategory(title), expected, title);
