@@ -47,7 +47,11 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
 
       // Skip if this is the same product as the most recent view
       // (e.g. a page refresh) so stats aren't inflated by reloads.
-      if (history[0] && message.product.url && history[0].url === message.product.url) {
+      // Compare the product ID too: Amazon adds tracking bits to URLs, so the
+      // same product can come back with a slightly different URL.
+      const last = history[0];
+      const p = message.product;
+      if (last && ((p.asin && last.asin === p.asin) || (p.url && last.url === p.url))) {
         return;
       }
 
@@ -66,6 +70,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
       // Add to history
       const maxHistory = result.settings?.maxHistory || 50;
       history.unshift({
+        asin: message.product.asin || '',
         name: message.product.name,
         category: message.product.category || 'unknown',
         isEstimate: message.product.isEstimate || false,

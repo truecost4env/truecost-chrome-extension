@@ -364,3 +364,24 @@
 .truecost-powered a:hover {
   text-decoration: underline;
 }
+
+/* ---- Estimate note ---- */
+.truecost-basis {
+  padding: 0 16px 8px;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--tc-text-muted, #9ca3af);
+}
+
+/* ---- Floating card (used when Amazon's layout has no buy box to sit next to) ---- */
+.truecost-card--floating {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  width: 340px;
+  max-width: calc(100vw - 40px);
+  max-height: calc(100vh - 40px);
+  overflow-y: auto;
+  margin: 0;
+  z-index: 2147483646;
+}

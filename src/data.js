@@ -10,14 +10,14 @@ const TrueCostData = (() => {
    * Used to guess a product category from the page title.
    */
   const CATEGORY_KEYWORDS = {
-    shoes:      ['shoe', 'sneaker', 'boot', 'sandal', 'slipper', 'running', 'trainer', 'footwear', 'loafer', 'heel', 'clog'],
+    shoes:      ['shoe', 'sneaker', 'boot', 'sandal', 'slipper', 'trainer', 'footwear', 'loafer', 'heel', 'clog'],
     computers:  ['laptop', 'computer', 'macbook', 'chromebook', 'notebook', 'desktop', 'pc', 'workstation', 'monitor'],
     phones:     ['phone', 'iphone', 'galaxy', 'pixel', 'smartphone', 'ipad', 'tablet', 'kindle'],
     clothing:   ['shirt', 'pant', 'jean', 'jacket', 'dress', 'sweater', 'hoodie', 'coat', 'blouse', 'skirt', 'shorts', 'sock', 'underwear', 't-shirt'],
     appliances: ['coffee maker', 'blender', 'vacuum', 'toaster', 'microwave', 'instant pot', 'air fryer', 'dishwasher', 'dryer', 'washer', 'oven'],
     single_use: ['disposable', 'paper plate', 'plastic cup', 'trash bag', 'k-cup', 'pod', 'ziploc', 'paper towel', 'napkin', 'wrap', 'foil'],
     furniture:  ['chair', 'desk', 'table', 'shelf', 'bookshelf', 'couch', 'sofa', 'bed', 'mattress', 'dresser', 'cabinet'],
-    networking: ['router', 'switch', 'modem', 'ethernet', 'wi-fi', 'wifi', 'access point', 'hub'],
+    networking: ['router', 'modem', 'ethernet', 'wi-fi', 'wifi', 'access point'],
     toys:       ['lego', 'toy', 'game', 'puzzle', 'action figure', 'doll', 'board game', 'play set'],
     beauty:     ['moisturizer', 'lotion', 'body wash', 'shampoo', 'conditioner', 'cream', 'skincare', 'makeup', 'perfume', 'serum', 'sunscreen']
   };
@@ -42,9 +42,9 @@ const TrueCostData = (() => {
     const lower = title.toLowerCase();
     for (const [category, keywords] of Object.entries(CATEGORY_KEYWORDS)) {
       for (const kw of keywords) {
-        // Match whole words only (plural "s" allowed), so "pod" doesn't
-        // match "AirPods" and "phone" doesn't match "headphones".
-        if (new RegExp(`\\b${kw}s?\\b`).test(lower)) return category;
+        // Match whole words only (plurals like "shoes" and "dresses" are fine),
+        // so "pod" doesn't match "AirPods" and "phone" doesn't match "headphones".
+        if (new RegExp(`\\b${kw}(?:e?s)?\\b`).test(lower)) return category;
       }
     }
     return 'unknown';
