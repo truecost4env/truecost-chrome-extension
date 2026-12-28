@@ -274,6 +274,9 @@
 
   // Only one retry may be waiting at a time.
   let retryTimer = null;
+  // The product this page has already counted. Rebuilding the card (settings
+  // change, reopen) must not count the same view again.
+  let countedKey = null;
 
   function findAnchor() {
     for (const sel of ANCHORS) {
@@ -322,7 +325,10 @@
       document.body.appendChild(card);
     }
 
-    // Notify background about this product view
+    // Notify background about this product view (once per product per page)
+    const viewKey = asin || location.href;
+    if (viewKey === countedKey) return;
+    countedKey = viewKey;
     const category = isEstimate
       ? TrueCostData.guessCategory(title)
       : (product.category || 'unknown');
