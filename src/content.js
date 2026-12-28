@@ -220,7 +220,7 @@
 
     if (itemCount % 2 !== 0) {
       const spacer = document.createElement('div');
-      spacer.className = 'truecost-impact-item';
+      spacer.className = 'truecost-impact-item truecost-impact-spacer';
       spacer.style.visibility = 'hidden';
       grid.appendChild(spacer);
     }

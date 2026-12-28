@@ -39,6 +39,9 @@
   overflow: hidden;
   animation: tc-slide-in 0.4s var(--tc-transition) both;
   max-width: 400px;
+  box-sizing: border-box;
+  /* Lets the card change its layout to fit narrow spaces (see the end of this file). */
+  container-type: inline-size;
 }
 
 @keyframes tc-slide-in {
@@ -163,12 +166,14 @@
 /* ---- Impact Grid ---- */
 .truecost-impacts {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  /* minmax(0, ...) lets the columns shrink instead of spilling out of the card. */
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 1px;
   background: var(--tc-border);
 }
 
 .truecost-impact-item {
+  min-width: 0;
   display: flex;
   align-items: center;
   gap: 10px;
@@ -208,6 +213,7 @@
 .truecost-impact-icon--ozone svg  { fill: var(--tc-orange); }
 
 .truecost-impact-value {
+  overflow-wrap: anywhere;
   font-size: 14px;
   font-weight: 700;
   line-height: 1.2;
@@ -384,4 +390,30 @@
   overflow-y: auto;
   margin: 0;
   z-index: 2147483646;
+}
+
+/* ---- Narrow spaces (for example Amazon UK's right-hand column) ----
+   One column of figures, and the Estimate badge drops under the title so the
+   close button stays visible. */
+@container (max-width: 320px) {
+  .truecost-header {
+    flex-wrap: wrap;
+    padding: 14px 14px 10px;
+  }
+  .truecost-close {
+    order: 2;
+  }
+  .truecost-estimate-badge {
+    order: 3;
+    margin-left: 38px;
+  }
+  .truecost-estimate-badge + .truecost-close {
+    margin-left: auto;
+  }
+  .truecost-impacts {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .truecost-impact-spacer {
+    display: none;
+  }
 }
