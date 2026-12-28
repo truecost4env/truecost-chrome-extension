@@ -45,14 +45,14 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     chrome.storage.local.get({ stats: DEFAULT_STATS, history: [], settings: DEFAULT_SETTINGS }, (result) => {
       const history = result.history || [];
 
-      // Skip if this is the same product as the most recent view
-      // (e.g. a page refresh) so stats aren't inflated by reloads.
+      // Skip if this is the same product as the most recent view, within the
+      // last 30 minutes (e.g. a page refresh), so stats aren't inflated by reloads.
       // Compare the product ID too: Amazon adds tracking bits to URLs, so the
       // same product can come back with a slightly different URL.
       const last = history[0];
       const p = message.product;
-      if (last && ((p.asin && last.asin === p.asin) || (p.url && last.url === p.url))) {
-        sendResponse({ donated: last.donated !== false });
+      const recent = last && Date.now() - (last.timestamp || 0) < 30 * 60 * 1000;
+      if (recent && ((p.asin && last.asin === p.asin) || (p.url && last.url === p.url))) {
         return;
       }
 
@@ -81,8 +81,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
         energy: message.product.energy || 0,
         cost: message.product.cost || 0,
         timestamp: Date.now(),
-        url: message.product.url || '',
-        donated: true
+        url: message.product.url || ''
       });
 
       // Trim history to max length
@@ -91,27 +90,14 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
       }
 
       chrome.storage.local.set({ stats, history });
-      sendResponse({ donated: true });
     });
-    return true; // reply comes later
   }
 
   if (message.type === 'UPDATE_DONATION') {
-    chrome.storage.local.get({ stats: DEFAULT_STATS, history: [] }, (result) => {
-      const history = result.history || [];
-      // The card belongs to the most recent view.
-      const entry = history[0];
-      const matches = entry && ((message.asin && entry.asin === message.asin) || entry.url === message.url);
-      if (!matches) return;
-
-      const wasCounted = entry.donated !== false;
-      if (wasCounted === message.donate) return; // nothing changes
-
+    chrome.storage.local.get({ stats: DEFAULT_STATS }, (result) => {
       const stats = result.stats || { ...DEFAULT_STATS };
-      const change = message.donate ? entry.cost : -entry.cost;
-      stats.totalDonation = Math.max(0, (stats.totalDonation || 0) + change);
-      entry.donated = message.donate;
-      chrome.storage.local.set({ stats, history });
+      stats.totalDonation = Math.max(0, (stats.totalDonation || 0) + (message.delta || 0));
+      chrome.storage.local.set({ stats });
     });
   }
 

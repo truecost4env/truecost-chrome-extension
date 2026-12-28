@@ -61,11 +61,10 @@
    */
   function send(message) {
     try {
-      if (!chrome.runtime?.id) return Promise.resolve(null);
-      return chrome.runtime.sendMessage(message).catch(() => null);
+      if (!chrome.runtime?.id) return;
+      chrome.runtime.sendMessage(message).catch(() => {});
     } catch (_err) {
       // Extension context invalidated: nothing more to do on this page.
-      return Promise.resolve(null);
     }
   }
 
@@ -249,15 +248,13 @@
       </label>
     `;
 
-    // Ticking or unticking tells the background worker the wanted state for
-    // this product. It only changes the total if the state really changes.
+    // Toggling the checkbox adjusts the cumulative donation total by ±cost.
+    // (The initial cost is already counted via the PRODUCT_VIEWED message.)
     const checkbox = footer.querySelector('.truecost-checkbox');
     checkbox.addEventListener('change', () => {
       send({
         type: 'UPDATE_DONATION',
-        asin: currentAsin || '',
-        url: location.href,
-        donate: checkbox.checked
+        delta: checkbox.checked ? cost : -cost
       });
     });
 
@@ -330,7 +327,6 @@
       ? TrueCostData.guessCategory(title)
       : (product.category || 'unknown');
 
-    const checkbox = card.querySelector('.truecost-checkbox');
     send({
       type: 'PRODUCT_VIEWED',
       product: {
@@ -349,9 +345,6 @@
         cost: product.total_footprint_cost || 0,
         url: location.href
       }
-    }).then((reply) => {
-      // On a repeat view, show whether this product's donation is still counted.
-      if (reply && checkbox) checkbox.checked = reply.donated;
     });
   }
 
