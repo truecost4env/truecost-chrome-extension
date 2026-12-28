@@ -42,7 +42,9 @@ const TrueCostData = (() => {
     const lower = title.toLowerCase();
     for (const [category, keywords] of Object.entries(CATEGORY_KEYWORDS)) {
       for (const kw of keywords) {
-        if (lower.includes(kw)) return category;
+        // Match whole words only (plural "s" allowed), so "pod" doesn't
+        // match "AirPods" and "phone" doesn't match "headphones".
+        if (new RegExp(`\\b${kw}s?\\b`).test(lower)) return category;
       }
     }
     return 'unknown';

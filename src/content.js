@@ -249,6 +249,9 @@
 
   /** Inject the card near the Add to Cart button. */
   function inject() {
+    // Turned off in the popup: never show the card, even after Amazon
+    // changes the page without a reload.
+    if (currentSettings.enabled === false) return;
     if (document.querySelector('.truecost-card')) return;
     if (!/\/(?:dp|gp\/product)\//i.test(location.pathname)) return;
 
