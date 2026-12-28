@@ -54,6 +54,20 @@
 
   /* ---- Utility helpers ---- */
 
+  /**
+   * Send a message to the background worker. After the extension is updated or
+   * reloaded, this old copy of the script loses its connection. Then we stop
+   * quietly instead of throwing errors on the page.
+   */
+  function send(message) {
+    try {
+      if (!chrome.runtime?.id) return;
+      chrome.runtime.sendMessage(message).catch(() => {});
+    } catch (_err) {
+      // Extension context invalidated: nothing more to do on this page.
+    }
+  }
+
   /** Extract ASIN from URL or page. */
   function getASIN() {
     const urlMatch = location.pathname.match(/\/(?:dp|gp\/product)\/([A-Z0-9]{10})/i);
@@ -179,6 +193,14 @@
 
     card.appendChild(header);
 
+    // Say what an estimate is based on, so the numbers aren't mistaken for exact data.
+    if (isEstimate && label) {
+      const basis = document.createElement('div');
+      basis.className = 'truecost-basis';
+      basis.textContent = `No exact data for this product yet. Showing the average for: ${label.replace(' (avg.)', '')}.`;
+      card.appendChild(basis);
+    }
+
     // Impacts grid
     const grid = document.createElement('div');
     grid.className = 'truecost-impacts';
@@ -198,7 +220,7 @@
 
     if (itemCount % 2 !== 0) {
       const spacer = document.createElement('div');
-      spacer.className = 'truecost-impact-item';
+      spacer.className = 'truecost-impact-item truecost-impact-spacer';
       spacer.style.visibility = 'hidden';
       grid.appendChild(spacer);
     }
@@ -230,7 +252,7 @@
     // (The initial cost is already counted via the PRODUCT_VIEWED message.)
     const checkbox = footer.querySelector('.truecost-checkbox');
     checkbox.addEventListener('change', () => {
-      chrome.runtime.sendMessage({
+      send({
         type: 'UPDATE_DONATION',
         delta: checkbox.checked ? cost : -cost
       });
@@ -247,10 +269,39 @@
     return card;
   }
 
+  // Where to put the card, in order of preference.
+  const ANCHORS = ['#addToCart', '#add-to-cart-button', '#buybox', '#desktop_buybox', '#rightCol'];
+
+  // Only one retry may be waiting at a time.
+  let retryTimer = null;
+  // The product this page has already counted. Rebuilding the card (settings
+  // change, reopen) must not count the same view again.
+  let countedKey = null;
+
+  function findAnchor() {
+    for (const sel of ANCHORS) {
+      const el = document.querySelector(sel);
+      if (el) return el;
+    }
+    return null;
+  }
+
   /** Inject the card near the Add to Cart button. */
-  function inject() {
+  function inject(attempt = 0) {
+    // Turned off in the popup: never show the card, even after Amazon
+    // changes the page without a reload.
+    if (currentSettings.enabled === false) return;
     if (document.querySelector('.truecost-card')) return;
     if (!/\/(?:dp|gp\/product)\//i.test(location.pathname)) return;
+
+    // Amazon sometimes draws the buy box late. Try again a few times
+    // (about 3 seconds) before falling back to a floating card.
+    const target = findAnchor();
+    if (!target && attempt < 5) {
+      clearTimeout(retryTimer);
+      retryTimer = setTimeout(() => inject(attempt + 1), 600);
+      return;
+    }
 
     const asin = getASIN();
     const title = getTitle();
@@ -266,32 +317,26 @@
 
     const card = buildCard(product, isEstimate, label, currentSettings);
 
-    const anchors = [
-      '#addToCart',
-      '#add-to-cart-button',
-      '#buybox',
-      '#desktop_buybox',
-      '#rightCol'
-    ];
-
-    let target = null;
-    for (const sel of anchors) {
-      target = document.querySelector(sel);
-      if (target) break;
-    }
-
     if (target) {
       target.parentNode.insertBefore(card, target.nextSibling);
+    } else {
+      // Amazon changed its layout: still show the card, in the corner.
+      card.classList.add('truecost-card--floating');
+      document.body.appendChild(card);
     }
 
-    // Notify background about this product view
+    // Notify background about this product view (once per product per page)
+    const viewKey = asin || location.href;
+    if (viewKey === countedKey) return;
+    countedKey = viewKey;
     const category = isEstimate
       ? TrueCostData.guessCategory(title)
       : (product.category || 'unknown');
 
-    chrome.runtime.sendMessage({
+    send({
       type: 'PRODUCT_VIEWED',
       product: {
+        asin: asin || '',
         name: isEstimate ? label : product.name,
         category,
         isEstimate,
@@ -321,6 +366,7 @@
       if (newAsin && newAsin === currentAsin) return;
 
       // Real product change — reset dismiss state and re-inject.
+      clearTimeout(retryTimer);
       dismissedAsin = null;
       currentAsin = null;
       const old = document.querySelector('.truecost-card');
@@ -336,7 +382,15 @@
   function applyCurrentSettings() {
     const old = document.querySelector('.truecost-card');
     if (old) old.remove();
-    if (currentSettings.enabled !== false) inject();
+    if (currentSettings.enabled === false) {
+      // Also forget a dismissed card, so turning it back on shows the card again.
+      clearTimeout(retryTimer);
+      dismissedAsin = null;
+      const badge = document.querySelector('.truecost-reopen');
+      if (badge) badge.remove();
+      return;
+    }
+    inject();
   }
 
   // Load settings then run. The on/off state lives in settings.enabled.

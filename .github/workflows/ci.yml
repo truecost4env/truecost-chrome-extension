@@ -1,0 +1,27 @@
+name: CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      # Every script must at least parse
+      - name: Check JavaScript syntax
+        run: for f in src/*.js popup/*.js options/*.js data/*.js tests/*.js; do node --check "$f"; done
+
+      # manifest.json must be valid JSON
+      - name: Check manifest
+        run: node -e 'JSON.parse(require("fs").readFileSync("manifest.json", "utf8"))'
+
+      # Category guessing, lookups and the product data
+      - name: Run tests
+        run: node --test

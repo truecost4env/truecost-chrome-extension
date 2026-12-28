@@ -119,7 +119,9 @@ document.addEventListener('DOMContentLoaded', () => {
   /* ---- Refresh all data ---- */
   function refresh() {
     chrome.runtime.sendMessage({ type: 'GET_DATA' }, (response) => {
-      if (!response) {
+      // Reading lastError marks it as handled (no console warning); the
+      // fallback below reads storage directly instead.
+      if (chrome.runtime.lastError || !response) {
         // Fallback for direct storage read
         chrome.storage.local.get({ enabled: true, stats: {}, history: [], settings: {} }, processData);
         return;
@@ -163,8 +165,21 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   });
 
-  /* ---- Reset ---- */
+  /* ---- Reset ----
+     Ask for a second click first, so one slip doesn't wipe all your stats. */
+  let resetTimer = null;
   resetBtn.addEventListener('click', () => {
+    if (!resetTimer) {
+      resetBtn.textContent = 'Click again to reset';
+      resetTimer = setTimeout(() => {
+        resetTimer = null;
+        resetBtn.textContent = 'Reset Stats';
+      }, 3000);
+      return;
+    }
+    clearTimeout(resetTimer);
+    resetTimer = null;
+    resetBtn.textContent = 'Reset Stats';
     chrome.runtime.sendMessage({ type: 'RESET_STATS' });
     setTimeout(refresh, 150);
   });

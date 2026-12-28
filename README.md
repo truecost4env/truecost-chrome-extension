@@ -32,7 +32,10 @@ Built at the [2016 CleanWeb Hackathon](http://devpost.com/software/truecost), re
 When you open a product page, the extension reads the product's ID (ASIN) from
 the URL. If that product is in our database (`data/products.js`) you see exact
 figures; otherwise it guesses the category from the title and shows an estimate
-(marked with an **Estimate** badge).
+(marked with an **Estimate** badge, and a note saying which category average it uses).
+
+If Amazon changes its page layout and there's no "Add to Cart" area to sit next
+to, the card shows in the bottom-right corner instead.
 
 Each view is added to your dashboard totals. Reloading the same page won't
 double-count it.
@@ -49,6 +52,16 @@ Click the TrueCost icon in the toolbar:
 Use **⚙ Settings** (bottom of the popup) to hide impact categories or change
 how many history items to keep.
 
+## Run the tests
+
+```bash
+node --test
+```
+
+No installs needed: it uses Node's built-in test runner (Node 18 or newer).
+The tests check category guessing, product lookups, and that every entry in
+`data/products.js` has valid numbers. GitHub Actions runs them on every pull request.
+
 ## Project layout
 
 ```
@@ -60,6 +73,7 @@ src/background.js     Service worker — tracks stats + history
 popup/               The toolbar dashboard
 options/             The settings page
 icons/               Extension icons
+tests/               Tests (node --test)
 ```
 
 ## Where the data comes from
